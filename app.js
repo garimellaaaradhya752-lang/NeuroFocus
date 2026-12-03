@@ -754,3 +754,8 @@ window.addEventListener("resize",syncNavAria);
 syncNavAria();
 
 paint(); render(); gameReady=true;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js');
+  });
+}
