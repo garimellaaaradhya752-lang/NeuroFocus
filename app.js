@@ -754,6 +754,49 @@ window.addEventListener("resize",syncNavAria);
 syncNavAria();
 
 paint(); render(); gameReady=true;
+let audioCtx = null;
+let noiseNode = null;
+
+function stopSound() {
+  if (noiseNode) {
+    noiseNode.disconnect();
+    noiseNode = null;
+  }
+  document.querySelectorAll('.sound-controls button').forEach(b => b.classList.remove('active'));
+}
+
+function toggleSound(type) {
+  stopSound();
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const bufferSize = 2 * audioCtx.sampleRate;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  let lastOut = 0.0;
+
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    if (type === 'brown') {
+      output[i] = (lastOut + (0.02 * white)) / 1.02;
+      lastOut = output[i];
+      output[i] *= 3.5;
+    } else {
+      output[i] = white * 0.15;
+    }
+  }
+
+  noiseNode = audioCtx.createBufferSource();
+  noiseNode.buffer = noiseBuffer;
+  noiseNode.loop = true;
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = 0.25;
+  noiseNode.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  noiseNode.start(0);
+
+  document.getElementById(`btn-${type}`).classList.add('active');
+}
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js');
